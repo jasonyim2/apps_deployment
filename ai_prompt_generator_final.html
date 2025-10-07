@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 프롬프트 생성기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .step {
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .step.active {
+            display: block;
+        }
+
+        .step h2 {
+            margin-bottom: 20px;
+            color: #34495e;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .step-description {
+            margin-bottom: 20px;
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            font-style: italic;
+        }
+
+        .examples {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #3498db;
+        }
+
+        .examples h4 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .examples ul {
+            margin-left: 20px;
+        }
+
+        .examples li {
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+
+        .checkbox-group, .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .checkbox-item, .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="checkbox"], input[type="radio"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-prev {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .btn-next {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-prev:hover {
+            background-color: #7f8c8d;
+        }
+
+        .btn-next:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-generate {
+            background-color: #27ae60;
+            color: white;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-generate:hover {
+            background-color: #229954;
+        }
+
+        .btn-download {
+            background-color: #e74c3c;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-download:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-restart {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background-color: #e67e22;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #ecf0f1;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #3498db;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .final-prompt {
+            background-color: #e8f5e8;
+            border: 2px solid #27ae60;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .final-prompt h3 {
+            margin-bottom: 15px;
+            color: #27ae60;
+        }
+
+        .prompt-text {
+            font-size: 18px;
+            line-height: 1.8;
+            background-color: white;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #27ae60;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .navigation-left {
+            display: flex;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .checkbox-group, .radio-group {
+                flex-direction: column;
+            }
+
+            .navigation-left {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI 프롬프트 생성기</h1>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- Step 1: 주제 결정 -->
+        <div class="step active" id="step1">
+            <h2>1단계: 주제 결정</h2>
+            <div class="step-description">
+                내면의 아이디어에 집중하고 주제를 정해보세요. 오늘 만들고 싶은 중심 주제 하나를 결정합니다.
+            </div>
+            <div class="examples">
+                <h4>예시:</h4>
+                <ul>
+                    <li>행복한 집</li>
+                    <li>좋아하는 동물</li>
+                    <li>잔잔한 비가 그친 뒤 풀 냄새 가득한 공원</li>
+                    <li>초여름 바람에 흔들리는 해바라기</li>
+                    <li>내가 좋아하는 음식(딸기 케이크, 사탕 등)</li>
+                    <li>내가 제일 좋아하는 물건(곰인형, 가방 등)</li>
+                    <li>주변의 귀여운 동물(꼬리 흔드는 강아지, 지저귀는 새)</li>
+                    <li>날씨와 기분(빙긋빙글 해님, 동글동글 구름, 시원한 빗방울)</li>
+                </ul>
+            </div>
+            <div class="input-group">
+                <label for="subject">중심 주제/대상 (Subject):</label>
+                <input type="text" id="subject" placeholder="위 예시를 참고하여 주제를 입력해주세요">
+            </div>
+            <div id="step1Error" class="error-message"></div>
+        </div>
+
+        <!-- Step 2: 색깔 정의 -->
+        <div class="step" id="step2">
+            <h2>2단계: 색깔 정의</h2>
+            <div class="step-description">
+                아이디어를 구체적인 시각 요소로 분해하고 정의해보세요. 색깔을 선택하고 그 의미를 설명해주세요.
+            </div>
+            <div class="input-group">
+                <label>색깔 선택 (1개 이상):</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="red" name="colors" value="빨강">
+                        <label for="red">빨강</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="blue" name="colors" value="파랑">
+                        <label for="blue">파랑</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="yellow" name="colors" value="노랑">
+                        <label for="yellow">노랑</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="green" name="colors" value="초록">
+                        <label for="green">초록</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="purple" name="colors" value="보라">
+                        <label for="purple">보라</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="colorful" name="colors" value="다채로운">
+                        <label for="colorful">다채로운</label>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="colorMeaning">선택 이유/의미:</label>
+                <textarea id="colorMeaning" placeholder="선택한 색이 아이디어에 전달하는 감정이나 생각을 설명해주세요"></textarea>
+            </div>
+            <div id="step2Error" class="error-message"></div>
+        </div>
+
+        <!-- Step 3: 모양 정의 -->
+        <div class="step" id="step3">
+            <h2>3단계: 모양 정의</h2>
+            <div class="step-description">
+                아이디어를 구체적인 시각 요소로 분해하고 정의해보세요. 모양을 선택하고 사용 계획을 설명해주세요.
+            </div>
+            <div class="input-group">
+                <label>모양 선택 (2개 이상):</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="rectangle" name="shapes" value="사각형">
+                        <label for="rectangle">사각형</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="circle" name="shapes" value="원">
+                        <label for="circle">원</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="triangle" name="shapes" value="삼각형">
+                        <label for="triangle">삼각형</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="heart" name="shapes" value="하트">
+                        <label for="heart">하트</label>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="shapeUsage">포함 여부/사용 계획:</label>
+                <textarea id="shapeUsage" placeholder="이 모양이 작품의 어디에 사용될지 설명해주세요"></textarea>
+            </div>
+            <div id="step3Error" class="error-message"></div>
+        </div>
+
+        <!-- Step 4: 선의 정의 -->
+        <div class="step" id="step4">
+            <h2>4단계: 선의 정의</h2>
+            <div class="step-description">
+                아이디어를 구체적인 시각 요소로 분해하고 정의해보세요. 선의 종류를 선택하고 사용 방법을 설명해주세요.
+            </div>
+            <div class="input-group">
+                <label>선의 종류 선택 (2개 이상):</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="horizontal" name="lines" value="수평선">
+                        <label for="horizontal">수평선</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="vertical" name="lines" value="수직선">
+                        <label for="vertical">수직선</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="curved" name="lines" value="곡선">
+                        <label for="curved">곡선</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="zigzag" name="lines" value="지그재그">
+                        <label for="zigzag">지그재그</label>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="lineUsage">사용 방법/움직임 표현:</label>
+                <textarea id="lineUsage" placeholder="이 선이 아이디어의 어떤 부분을 표현하거나 어떤 움직임을 나타낼지 설명해주세요"></textarea>
+            </div>
+            <div id="step4Error" class="error-message"></div>
+        </div>
+
+        <!-- Step 5: 위치 정의 -->
+        <div class="step" id="step5">
+            <h2>5단계: 위치 정의</h2>
+            <div class="step-description">
+                작품 속 물체들의 공간 및 위치를 정의해보세요.
+            </div>
+            <div class="input-group">
+                <label>위치 선택:</label>
+                <div class="radio-group">
+                    <div class="radio-item">
+                        <input type="radio" id="foreground" name="position" value="앞쪽(Foreground)">
+                        <label for="foreground">앞쪽(Foreground)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="middle" name="position" value="중간(Middle)">
+                        <label for="middle">중간(Middle)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="background" name="position" value="뒤쪽(Background)">
+                        <label for="background">뒤쪽(Background)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="top" name="position" value="위(Top)">
+                        <label for="top">위(Top)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="bottom" name="position" value="아래(Bottom)">
+                        <label for="bottom">아래(Bottom)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="objectExample">물체 예시:</label>
+                <input type="text" id="objectExample" placeholder="선택한 위치에 놓을 물체의 이름을 입력해주세요">
+            </div>
+            <div id="step5Error" class="error-message"></div>
+        </div>
+
+        <!-- Step 6: 스타일 선택 -->
+        <div class="step" id="step6">
+            <h2>6단계: 스타일 선택</h2>
+            <div class="step-description">
+                아이디어를 표현할 가장 적절한 AI 명령을 구조화해보세요. 어떤 스타일로 표현할지 결정해주세요.
+            </div>
+            <div class="examples">
+                <h4>스타일 예시:</h4>
+                <ul>
+                    <li>마티스 콜라주 스타일</li>
+                    <li>디지털 페인팅</li>
+                    <li>인상주의(모네, 드가, 르누아르 중 선택)</li>
+                    <li>후기 인상주의(고흐, 고갱, 세잔 중 선택)</li>
+                    <li>신인상주의(쇠라)</li>
+                    <li>큐비즘(피카소)</li>
+                    <li>아방가르드(샤갈)</li>
+                    <li>신조형주의(몬드리안)</li>
+                    <li>초현실주의(달리)</li>
+                    <li>추상 표현주의(폴록)</li>
+                    <li>팝아트(앤디 워홀)</li>
+                </ul>
+            </div>
+            <div class="input-group">
+                <label for="style">스타일/기법 (Style):</label>
+                <input type="text" id="style" placeholder="위 예시를 참고하여 원하는 스타일을 입력해주세요">
+            </div>
+            <div id="step6Error" class="error-message"></div>
+            
+            <button class="btn-generate" onclick="generatePrompt()">최종 프롬프트 생성</button>
+            
+            <div class="final-prompt" id="finalPrompt" style="display: none;">
+                <h3>생성된 AI 프롬프트</h3>
+                <div class="prompt-text" id="promptText"></div>
+                <button class="btn-download" onclick="downloadPrompt()">프롬프트 다운로드 (텍스트 파일)</button>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <div class="navigation-left">
+                <button class="btn-prev" onclick="prevStep()" id="prevBtn" style="display: none;">이전</button>
+                <button class="btn-restart" onclick="restartApp()" id="restartBtn" style="display: none;">새로 프롬프트 생성</button>
+            </div>
+            <button class="btn-next" onclick="nextStep()" id="nextBtn">다음</button>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 6;
+        let formData = {};
+
+        function updateProgress() {
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function showStep(stepNumber) {
+            // Hide all steps
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`step${i}`).classList.remove('active');
+            }
+            
+            // Show current step
+            document.getElementById(`step${stepNumber}`).classList.add('active');
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').style.display = stepNumber > 1 ? 'block' : 'none';
+            document.getElementById('nextBtn').style.display = stepNumber < totalSteps ? 'block' : 'none';
+            
+            updateProgress();
+        }
+
+        function validateStep(stepNumber) {
+            clearError(stepNumber);
+            
+            switch(stepNumber) {
+                case 1:
+                    const subject = document.getElementById('subject').value.trim();
+                    if (!subject) {
+                        showError(1, '중심 주제/대상을 입력해주세요.');
+                        return false;
+                    }
+                    formData.subject = subject;
+                    break;
+                    
+                case 2:
+                    const colors = Array.from(document.querySelectorAll('input[name="colors"]:checked')).map(cb => cb.value);
+                    const colorMeaning = document.getElementById('colorMeaning').value.trim();
+                    if (colors.length === 0) {
+                        showError(2, '색깔을 1개 이상 선택해주세요.');
+                        return false;
+                    }
+                    if (!colorMeaning) {
+                        showError(2, '선택 이유/의미를 입력해주세요.');
+                        return false;
+                    }
+                    formData.colors = colors;
+                    formData.colorMeaning = colorMeaning;
+                    break;
+                    
+                case 3:
+                    const shapes = Array.from(document.querySelectorAll('input[name="shapes"]:checked')).map(cb => cb.value);
+                    const shapeUsage = document.getElementById('shapeUsage').value.trim();
+                    if (shapes.length < 2) {
+                        showError(3, '모양을 2개 이상 선택해주세요.');
+                        return false;
+                    }
+                    if (!shapeUsage) {
+                        showError(3, '포함 여부/사용 계획을 입력해주세요.');
+                        return false;
+                    }
+                    formData.shapes = shapes;
+                    formData.shapeUsage = shapeUsage;
+                    break;
+                    
+                case 4:
+                    const lines = Array.from(document.querySelectorAll('input[name="lines"]:checked')).map(cb => cb.value);
+                    const lineUsage = document.getElementById('lineUsage').value.trim();
+                    if (lines.length < 2) {
+                        showError(4, '선의 종류를 2개 이상 선택해주세요.');
+                        return false;
+                    }
+                    if (!lineUsage) {
+                        showError(4, '사용 방법/움직임 표현을 입력해주세요.');
+                        return false;
+                    }
+                    formData.lines = lines;
+                    formData.lineUsage = lineUsage;
+                    break;
+                    
+                case 5:
+                    const position = document.querySelector('input[name="position"]:checked');
+                    const objectExample = document.getElementById('objectExample').value.trim();
+                    if (!position) {
+                        showError(5, '위치를 선택해주세요.');
+                        return false;
+                    }
+                    if (!objectExample) {
+                        showError(5, '물체 예시를 입력해주세요.');
+                        return false;
+                    }
+                    formData.position = position.value;
+                    formData.objectExample = objectExample;
+                    break;
+                    
+                case 6:
+                    const style = document.getElementById('style').value.trim();
+                    if (!style) {
+                        showError(6, '스타일/기법을 입력해주세요.');
+                        return false;
+                    }
+                    formData.style = style;
+                    break;
+            }
+            
+            return true;
+        }
+
+        function showError(stepNumber, message) {
+            document.getElementById(`step${stepNumber}Error`).textContent = message;
+        }
+
+        function clearError(stepNumber) {
+            document.getElementById(`step${stepNumber}Error`).textContent = '';
+        }
+
+        function nextStep() {
+            if (validateStep(currentStep)) {
+                if (currentStep < totalSteps) {
+                    currentStep++;
+                    showStep(currentStep);
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                showStep(currentStep);
+            }
+        }
+
+        function generatePrompt() {
+            if (!validateStep(6)) {
+                return;
+            }
+            
+            // 프롬프트 생성 로직
+            const colorText = formData.colors.join('과 ');
+            const shapeText = formData.shapes.join('과 ');
+            const lineText = formData.lines.join('과 ');
+            
+            // 위치 정보 처리
+            let positionText = '';
+            if (formData.position.includes('앞쪽')) {
+                positionText = `${formData.objectExample}은 전경에`;
+            } else if (formData.position.includes('중간')) {
+                positionText = `${formData.objectExample}은 중간에`;
+            } else if (formData.position.includes('뒤쪽')) {
+                positionText = `${formData.objectExample}은 배경에`;
+            } else if (formData.position.includes('위')) {
+                positionText = `${formData.objectExample}은 위쪽에`;
+            } else if (formData.position.includes('아래')) {
+                positionText = `${formData.objectExample}은 아래쪽에`;
+            }
+            
+            const finalPrompt = `${formData.subject}를, ${formData.style}로, ${colorText} 색깔을 사용하여, ${shapeText}과 ${lineText}을 포함하고, ${positionText} 위치하게 이미지를 그려 줘.`;
+            
+            document.getElementById('promptText').textContent = finalPrompt;
+            document.getElementById('finalPrompt').style.display = 'block';
+            
+            // 새로 프롬프트 생성 버튼 표시
+            document.getElementById('restartBtn').style.display = 'block';
+            
+            formData.finalPrompt = finalPrompt;
+        }
+
+        function downloadPrompt() {
+            if (!formData.finalPrompt) {
+                alert('먼저 프롬프트를 생성해주세요.');
+                return;
+            }
+            
+            const element = document.createElement('a');
+            const file = new Blob([formData.finalPrompt], {type: 'text/plain; charset=utf-8'});
+            element.href = URL.createObjectURL(file);
+            element.download = 'ai_prompt.txt';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        function restartApp() {
+            // 모든 폼 데이터 초기화
+            formData = {};
+            
+            // 모든 입력 필드 초기화
+            document.getElementById('subject').value = '';
+            document.getElementById('colorMeaning').value = '';
+            document.getElementById('shapeUsage').value = '';
+            document.getElementById('lineUsage').value = '';
+            document.getElementById('objectExample').value = '';
+            document.getElementById('style').value = '';
+            
+            // 모든 체크박스와 라디오 버튼 초기화
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.querySelectorAll('input[type="radio"]').forEach(rb => rb.checked = false);
+            
+            // 에러 메시지 초기화
+            for (let i = 1; i <= totalSteps; i++) {
+                clearError(i);
+            }
+            
+            // 최종 프롬프트 숨김
+            document.getElementById('finalPrompt').style.display = 'none';
+            
+            // 새로 프롬프트 생성 버튼 숨김
+            document.getElementById('restartBtn').style.display = 'none';
+            
+            // 첫 번째 단계로 이동
+            currentStep = 1;
+            showStep(1);
+        }
+
+        // Initialize
+        showStep(1);
+    </script>
+</body>
+</html>
